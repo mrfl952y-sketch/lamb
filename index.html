@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>وقّف اللمبة في النص</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{height:100vh;height:100dvh;overflow:hidden;position:relative;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;background:#07070c;color:#f4efe1;font-family:system-ui,Tahoma,sans-serif}
+#lamp,#lamp *,#secret,#msg,.btn{position:absolute}
+#lamp{top:0;left:50%;width:0;height:36%;transform-origin:top;z-index:3}
+.wire{left:-1px;width:2px;height:100%;background:#555}
+.cap{top:100%;left:-13px;width:26px;height:22px;border-radius:4px;background:repeating-linear-gradient(#888 0 4px,#444 4px 7px)}
+.bulb{top:calc(100% + 20px);left:-30px;width:60px;height:66px;border-radius:40% 40% 50% 50%;background:radial-gradient(circle at 50% 55%,#fff 0 14%,#ffe58a 40%,#ffb627);box-shadow:0 0 30px 10px #ffc94d99,0 0 90px 40px #ffb62733}
+.beam{top:calc(100% + 60px);left:-140px;width:280px;height:60vh;background:linear-gradient(#ffd66b55,transparent 85%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
+#secret{left:50%;top:54%;width:min(70vw,300px,28vh);aspect-ratio:1;object-fit:cover;border-radius:18px;opacity:0;z-index:2;transform:translateX(-50%) scale(.96)}
+#secret.flash{opacity:.85}
+#secret.win{opacity:1;transform:translateX(-50%);box-shadow:0 0 50px #ffc94daa;transition:.5s}
+#msg{bottom:86px;width:100%;text-align:center;font-size:1.15rem;font-weight:700;padding:0 16px}
+.btn{bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #ffc94d66;background:#16141f;padding:11px 18px;border-radius:99px;cursor:pointer;z-index:5}
+</style>
+
+<body>
+<div id="lamp"><i class="beam"></i><i class="wire"></i><i class="cap"></i><i class="bulb"></i></div>
+<img id="secret" alt="المفاجأة">
+<p id="msg">اضغط ووقّف اللمبة في النص بالظبط 🎯</p>
+<label class="btn">🖼️ اختار صورتك<input type="file" accept="image/*" hidden></label>
+
+<script>
+const IMAGE = "", MAX = 35, PERIOD = .9, TOL = 3.5, FLASH = 150; // الإعدادات
+const $ = s => document.querySelector(s);
+const lamp = $("#lamp"), secret = $("#secret"), msg = $("#msg"), input = $("input");
+
+secret.src = IMAGE || "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path fill="#2b1d5c" d="M0 0H300V300H0z"/><path fill="#ffd54a" d="M150 45l28 70 75 5-58 48 19 74-64-41-64 41 19-74-58-48 75-5z"/><text x="150" y="283" font-size="26" text-anchor="middle" fill="#fff">مفاجأة!</text></svg>');
+
+let run = true, t = .6, last, a = 0, timer;
+const draw = () => lamp.style.transform = "rotate( " + a +"deg)";
+
+requestAnimationFrame(function loop(now) {
+  if (run) {
+    t += Math.min((now - (last ?? now)) / 1000, .05);
+    const next = MAX * Math.sin(2 * Math.PI * t / PERIOD);
+    if (a && Math.sign(next) !== Math.sign(a)) {   // عدّت على النص
+      clearTimeout(timer);
+      secret.className = "flash";
+      timer = setTimeout(() => secret.className = "", FLASH);
+    }
+    a = next; draw();
+  }
+  last = now;
+  requestAnimationFrame(loop);
+});
+
+function toggle() {
+  clearTimeout(timer);
+  secret.className = "";
+  run = !run;
+  if (run) return msg.textContent = "وقّفها في النص 🎯";
+  if (Math.abs(a) <= TOL) {
+    a = 0; draw();
+    secret.className = "win";
+    msg.textContent = "صلي علي النبي 🎁😘😘";
+    navigator.vibrate?.(120);
+  } else msg.textContent =" وقفت ناحية " (a > 0 ? "الشمال" : "اليمين") +" اضغط وجرّب تاني";
+}
+
+onpointerdown = e => e.target.closest(".btn") || toggle();
+onkeydown = e => ["Space", "Enter"].includes(e.code) && !e.repeat && (e.preventDefault(), toggle());
+
+input.onchange = () => {
+  if (!input.files[0]) return;
+  secret.src = URL.createObjectURL(input.files[0]);
+  msg.textContent = "الصورة اتغيرت ✅";
+};
+</script>
+</body>
+</html>
